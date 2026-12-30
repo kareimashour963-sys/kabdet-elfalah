@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كبدة الفلاح - نظام الكاشير</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial;background:#f3f3f3;color:#222}
+header{background:#8b0000;color:white;text-align:center;padding:18px}
+header h1{margin:0;font-size:27px}
+header p{margin:8px 0 0}
+.container{padding:12px;max-width:1000px;margin:auto}
+.box{background:white;padding:15px;border-radius:10px;margin-bottom:15px;box-shadow:0 2px 6px #ddd}
+h2{color:#8b0000;margin-top:0}
+input,select,button{padding:11px;border-radius:6px;border:1px solid #ccc;font-size:16px;margin:4px}
+input{max-width:100%;width:100%}
+button{background:#8b0000;color:white;border:0;cursor:pointer}
+button:hover{background:#600000}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.product{background:#fff3f3;border:1px solid #8b0000;color:#222;padding:12px;border-radius:8px;text-align:center;cursor:pointer}
+.product b{display:block;color:#8b0000;margin-top:6px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ddd;padding:8px;text-align:center}
+th{background:#8b0000;color:white}
+.total{font-size:24px;color:#8b0000;font-weight:bold;text-align:center;padding:15px}
+.actions{display:flex;flex-wrap:wrap;justify-content:center}
+.actions button{flex:1;min-width:100px}
+@media print{
+body{background:white}
+body *{visibility:hidden}
+#printArea,#printArea *{visibility:visible}
+#printArea{position:absolute;top:0;right:0;width:100%;padding:5px}
+.no-print{display:none!important}
+table{font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🍔 كبدة الفلاح</h1>
+<p>نظام الكاشير وإدارة الفواتير</p>
+</header>
+
+<div class="container">
+
+<div class="box no-print">
+<h2>🔍 البحث عن صنف</h2>
+<input id="search" placeholder="اكتب اسم الصنف..." oninput="showProducts()">
+<div class="products" id="products"></div>
+</div>
+
+<div class="box no-print">
+<h2>➕ إضافة صنف جديد</h2>
+<input id="newName" placeholder="اسم الصنف">
+<input id="newPrice" type="number" placeholder="السعر بالجنيه">
+<button onclick="addProduct()">إضافة الصنف</button>
+</div>
+
+<div class="box">
+<div id="printArea">
+<h2 style="text-align:center">فاتورة كبدة الفلاح</h2>
+<p style="text-align:center">رقم الفاتورة: <span id="invoiceNo"></span></p>
+<p style="text-align:center">التاريخ: <span id="date"></span></p>
+<table>
+<thead>
+<tr>
+<th>الصنف</th>
+<th>السعر</th>
+<th>العدد</th>
+<th>الإجمالي</th>
+<th class="no-print">حذف</th>
+</tr>
+</thead>
+<tbody id="cart"></tbody>
+</table>
+<div class="total">الإجمالي: <span id="total">0</span> جنيه</div>
+</div>
+<div class="actions no-print">
+<button onclick="printInvoice()">🖨️ طباعة الفاتورة</button>
+<button onclick="newInvoice()">🧾 فاتورة جديدة</button>
+<button onclick="clearCart()">🗑️ مسح الفاتورة</button>
+</div>
+</div>
+
+<div class="box no-print">
+<h2>📋 إدارة الأصناف</h2>
+<table>
+<thead><tr><th>الصنف</th><th>السعر</th><th>حذف</th></tr></thead>
+<tbody id="manage"></tbody>
+</table>
+</div>
+
+<div class="box no-print">
+<h2>💰 حساب المبيعات</h2>
+<p>إجمالي المبيعات المسجلة: <b id="sales">0</b> جنيه</p>
+<button onclick="resetSales()">تصفير المبيعات</button>
+</div>
+
+</div>
+
+<script>
+let products=JSON.parse(localStorage.getItem("kebdaProducts"))||[
+{name:"سندوتش كبدة",price:30},
+{name:"سندوتش سجق",price:35},
+{name:"سندوتش كبدة إسكندراني",price:40},
+{name:"سندوتش حواوشي",price:45},
+{name:"طبق كبدة",price:70},
+{name:"طبق سجق",price:75},
+{name:"بطاطس",price:20},
+{name:"عيش",price:5},
+{name:"مياه",price:10},
+{name:"مشروب",price:15}
+];
+
+let cart=[];
+let invoice=Number(localStorage.getItem("kebdaInvoice"))||1;
+let sales=Number(localStorage.getItem("kebdaSales"))||0;
+
+function save(){
+localStorage.setItem("kebdaProducts",JSON.stringify(products));
+localStorage.setItem("kebdaInvoice",invoice);
+localStorage.setItem("kebdaSales",sales);
+}
+
+function showProducts(){
+let q=document.getElementById("search").value;
+document.getElementById("products").innerHTML="";
+products.filter(p=>p.name.includes(q)).forEach(p=>{
+let d=document.createElement("div");
+d.className="product";
+d.innerHTML=p.name+"<b>"+p.price+" جنيه</b>";
+d.onclick=()=>addToCart(p);
+document.getElementById("products").appendChild(d);
+});
+}
+
+function addProduct(){
+let name=document.getElementById("newName").value.trim();
+let price=Number(document.getElementById("newPrice").value);
+if(!name||price<=0){alert("اكتب اسم الصنف والسعر الصحيح");return}
+products.push({name,price});
+save();
+showProducts();
+showManage();
+document.getElementById("newName").value="";
+document.getElementById("newPrice").value="";
+alert("تم إضافة الصنف");
+}
+
+function addToCart(p){
+let item=cart.find(x=>x.name===p.name);
+if(item)item.qty++;
+else cart.push({name:p.name,price:p.price,qty:1});
+showCart();
+}
+
+function showCart(){
+let html="";
+let total=0;
+cart.forEach((x,i)=>{
+let sum=x.price*x.qty;
+total+=sum;
+html+=`<tr>
+<td>${x.name}</td>
+<td>${x.price}</td>
+<td class="no-print">
+<button onclick="changeQty(${i},-1)">-</button>
+${x.qty}
+<button onclick="changeQty(${i},1)">+</button>
+</td>
+<td class="printQty">${x.qty}</td>
+<td>${sum}</td>
+<td class="no-print"><button onclick="removeItem(${i})">حذف</button></td>
+</tr>`;
+});
+document.getElementById("cart").innerHTML=html;
+document.getElementById("total").textContent=total;
+}
+
+function changeQty(i,n){
+cart[i].qty+=n;
+if(cart[i].qty<=0)cart.splice(i,1);
+showCart();
+}
+
+function removeItem(i){
+cart.splice(i,1);
+showCart();
+}
+
+function clearCart(){
+if(confirm("هل تريد مسح الفاتورة؟")){
+cart=[];
+showCart();
+}
+}
+
+function newInvoice(){
+if(cart.length===0){alert("الفاتورة فارغة");return}
+sales+=Number(document.getElementById("total").textContent);
+invoice++;
+save();
+cart=[];
+showCart();
+updateInfo();
+alert("تم حفظ الفاتورة وبدء فاتورة جديدة");
+}
+
+function printInvoice(){
+if(cart.length===0){alert("الفاتورة فارغة");return}
+window.print();
+}
+
+function showManage(){
+document.getElementById("manage").innerHTML="";
+products.forEach((p,i)=>{
+let tr=document.createElement("tr");
+tr.innerHTML=`<td>${p.name}</td><td>${p.price}</td><td><button onclick="deleteProduct(${i})">حذف</button></td>`;
+document.getElementById("manage").appendChild(tr);
+});
+}
+
+function deleteProduct(i){
+if(confirm("حذف الصنف؟")){
+products.splice(i,1);
+save();
+showProducts();
+showManage();
+}
+}
+
+function resetSales(){
+if(confirm("تصفير إجمالي المبيعات؟")){
+sales=0;
+save();
+updateInfo();
+}
+}
+
+function updateInfo(){
+document.getElementById("invoiceNo").textContent=invoice;
+document.getElementById("date").textContent=new Date().toLocaleDateString("ar-EG");
+document.getElementById("sales").textContent=sales;
+}
+
+showProducts();
+showManage();
+showCart();
+updateInfo();
+</script>
+
+</body>
+</html>

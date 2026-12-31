@@ -68,16 +68,16 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 </main>
 <script>
 const DEFAULT_PRODUCTS=[
-["كبدة فينو",20],["كبدة بلدي",30],["سجق فينو",25],["سجق بلدي",35],["كفتة فينو",35],["كفتة بلدي",35],
-["بطاطس",15],["بيبسي",20],["مياه",10],["طحينة",10],["مخلل",10],["باكت بطاطس",30],
-["كبدة ربع كيلو",110],["كبدة نصف كيلو",215],["سجق ربع كيلو",130],["سجق نصف كيلو",250],
-["كفتة ربع كيلو",130],["كفتة نصف كيلو",250],["شيبسي",10]
+["كبدة فينو",20],["كبدة بلدي",30],["سجق فينو",25],["سجق بلدي",35],
+["كفتة فينو",35],["كفتة بلدي",35],["بطاطس",15],["بيبسي",20],["مياه",10],
+["طحينة",10],["مخلل",10],["باكت بطاطس",30],["ربع كبدة",110],["نصف كبدة",215],
+["ربع سجق",130],["نصف سجق",250],["ربع كفتة",130],["نصف كفتة",250],["شيبسي",10]
 ];
-const MENU_VERSION="3";
+const MENU_VERSION="4";
 let products=JSON.parse(localStorage.getItem("kebdaProducts")||"null");
 if(!products || localStorage.getItem("kebdaMenuVersion")!==MENU_VERSION){products=DEFAULT_PRODUCTS.map(p=>({name:p[0],price:p[1]}));localStorage.setItem("kebdaProducts",JSON.stringify(products));localStorage.setItem("kebdaMenuVersion",MENU_VERSION)}
 let cart=[],orders=JSON.parse(localStorage.getItem("kebdaOrders")||"[]"),isAdmin=false;
-let shop=JSON.parse(localStorage.getItem("kebdaShop")||'{"phone":"01515737731","address":""}');
+let shop=JSON.parse(localStorage.getItem("kebdaShop")||'{"phone":"01004540461 / 01515737731","address":"دسوق / الميدان الإبراهيمي / بجوار المطافي"}');
 let adminPassword=localStorage.getItem("kebdaAdminPassword")||"1234";
 const money=n=>Math.max(0,Number(n)||0).toFixed(2).replace(/\.00$/,"");
 function saveProducts(){localStorage.setItem("kebdaProducts",JSON.stringify(products));renderProducts();renderAdmin()}
@@ -91,7 +91,7 @@ document.getElementById("orderType").addEventListener("change",()=>document.getE
 function finishOrder(){if(!cart.length){alert("الفاتورة فاضية، اختار أصناف الأول");return}let total=cart.reduce((s,x)=>s+x.price*x.qty,0),discount=Math.max(0,Number(document.getElementById("discount").value)||0),net=Math.max(0,total-discount);
 let order={id:Date.now(),date:new Date().toLocaleString("ar-EG"),day:new Date().toISOString().slice(0,10),customer:document.getElementById("customer").value.trim()||"عميل",phone:document.getElementById("phone").value.trim(),type:document.getElementById("orderType").value,address:document.getElementById("address").value.trim(),payment:document.getElementById("payment").value,items:cart.map(x=>({...x})),total,discount,net};
 orders.unshift(order);localStorage.setItem("kebdaOrders",JSON.stringify(orders));showReceipt(order);cart=[];document.getElementById("discount").value=0;renderCart();window.print()}
-function showReceipt(o){let r=document.getElementById("receipt");r.classList.remove("hidden");r.innerHTML=`<h2>كبدة الفلاح</h2><div style="text-align:center">رقم المحل: ${escapeHtml(shop.phone)}<br>${escapeHtml(shop.address)}<hr></div><div>فاتورة رقم: ${o.id}<br>التاريخ: ${o.date}<br>العميل: ${escapeHtml(o.customer)}<br>رقم العميل: ${escapeHtml(o.phone)}<br>نوع الطلب: ${escapeHtml(o.type)}<br>${o.address?"العنوان: "+escapeHtml(o.address)+"<br>":""}الدفع: ${escapeHtml(o.payment)}</div><hr><table><thead><tr><th>الصنف</th><th>عدد</th><th>سعر</th><th>الإجمالي</th></tr></thead><tbody>${o.items.map(x=>`<tr><td>${escapeHtml(x.name)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join("")}</tbody></table><hr><div>الإجمالي: ${money(o.total)} جنيه<br>الخصم: ${money(o.discount)} جنيه<br><b>الصافي: ${money(o.net)} جنيه</b></div><hr><div style="text-align:center">ألف هنا وشفا ❤️<br>شكرًا لزيارتكم</div>`}
+function showReceipt(o){let r=document.getElementById("receipt");r.classList.remove("hidden");r.innerHTML=`<h2>كبدة الفلاح</h2><div style="text-align:center">أرقام التواصل: ${escapeHtml(shop.phone)}<br>${escapeHtml(shop.address)}<hr></div><div>فاتورة رقم: ${o.id}<br>التاريخ: ${o.date}<br>العميل: ${escapeHtml(o.customer)}<br>رقم العميل: ${escapeHtml(o.phone)}<br>نوع الطلب: ${escapeHtml(o.type)}<br>${o.address?"العنوان: "+escapeHtml(o.address)+"<br>":""}الدفع: ${escapeHtml(o.payment)}</div><hr><table><thead><tr><th>الصنف</th><th>عدد</th><th>سعر</th><th>الإجمالي</th></tr></thead><tbody>${o.items.map(x=>`<tr><td>${escapeHtml(x.name)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join("")}</tbody></table><hr><div>الإجمالي: ${money(o.total)} جنيه<br>الخصم: ${money(o.discount)} جنيه<br><b>الصافي: ${money(o.net)} جنيه</b></div><hr><div style="text-align:center">ألف هنا وشفا ❤️<br>شكرًا لزيارتكم</div>`}
 function renderHistory(all=false){let date=document.getElementById("historyDate").value||new Date().toISOString().slice(0,10);let filtered=all?orders:orders.filter(o=>o.day===date);document.getElementById("salesTotal").textContent=money(filtered.reduce((s,o)=>s+o.net,0));let tb=document.getElementById("historyRows");tb.innerHTML="";filtered.forEach(o=>{let tr=document.createElement("tr");tr.innerHTML=`<td>${o.id}</td><td>${escapeHtml(o.date)}</td><td>${escapeHtml(o.customer)}</td><td>${escapeHtml(o.type)}</td><td>${money(o.net)}</td><td><button onclick="reprint(${o.id})">طباعة</button></td><td><button class="danger" onclick="deleteOrder(${o.id})">حذف</button></td>`;tb.appendChild(tr)})}
 function reprint(id){let o=orders.find(x=>x.id===id);if(o){showReceipt(o);window.print()}}function deleteOrder(id){if(confirm("متأكد من حذف الفاتورة؟")){orders=orders.filter(o=>o.id!==id);localStorage.setItem("kebdaOrders",JSON.stringify(orders));renderHistory()}}
 function login(){if(document.getElementById("adminPass").value===adminPassword){isAdmin=true;document.getElementById("loginPanel").classList.add("hidden");document.getElementById("adminPanel").classList.remove("hidden");document.getElementById("shopPhone").value=shop.phone;document.getElementById("shopAddress").value=shop.address;renderAdmin()}else alert("كلمة المرور غير صحيحة")}
